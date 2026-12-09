@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Start LocalPay without the dashboard by default. Enable the browser tools with `localpay up --dashboard`.
+- Provision projects and issue, list, rotate, or revoke test credentials from the CLI.
+- Verify headless onboarding in CI and run the optional browser checks separately.
+- Update the optional dashboard's locked tooling dependencies to address security advisories.
+
 ## 0.1.0
 
 - Added a self-hosted Docker Compose stack with PostgreSQL migrations, Redis, Celery, FastAPI, and a Next.js dashboard.
