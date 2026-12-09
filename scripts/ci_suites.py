@@ -27,15 +27,17 @@ def api(
 
 
 def new_project() -> str:
-    return str(
-        api(
-            "/localpay/admin/v1/projects",
-            {
-                "slug": "ci-" + uuid4().hex,
-                "name": "CI reliability verification",
-            },
-        )["id"]
+    project = subprocess.check_output(
+        [
+            str(CLI),
+            "projects",
+            "create",
+            "ci-" + uuid4().hex,
+            "CI reliability verification",
+        ],
+        timeout=15,
     )
+    return str(json.loads(project)["id"])
 
 
 def payment_suite(expected: int, application: bool = False) -> dict[str, Any]:
@@ -59,7 +61,13 @@ def payment_suite(expected: int, application: bool = False) -> dict[str, Any]:
 
 
 def webhook_suite(root: str) -> dict[str, Any]:
-    issued = api(f"{root}/credentials", {"label": "CI receiver"})
+    project = root.rsplit("/", 1)[-1]
+    issued = json.loads(
+        subprocess.check_output(
+            [str(CLI), "--project", project, "credentials", "issue", "CI receiver"],
+            timeout=15,
+        )
+    )
     key = base64.b64encode(f"{issued['key_id']}:{issued['secret']}".encode()).decode()
     headers = {"Authorization": "Basic " + key}
     order = api("/v1/orders", {"amount": 600, "currency": "INR"}, headers)

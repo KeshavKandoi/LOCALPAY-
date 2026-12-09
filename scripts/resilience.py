@@ -112,7 +112,6 @@ def main() -> None:
         "worker",
         "scheduler",
         "reliability-worker",
-        "dashboard",
         "receiver",
     ):
         user = int(compose("exec", "-T", service, "id", "-u").strip())
