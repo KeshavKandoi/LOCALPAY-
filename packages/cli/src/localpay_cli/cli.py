@@ -13,6 +13,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from uuid import UUID
 
 EXIT = {"passed": 0, "failed": 1, "error": 2, "inconclusive": 3}
+PROJECTS = "/localpay/admin/v1/projects"
 
 
 class CliError(Exception):
@@ -33,9 +34,27 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--compose-file", type=Path)
     commands = root.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
-    commands.add_parser("up")
+    up = commands.add_parser("up")
+    up.add_argument(
+        "--dashboard", action="store_true", help="Start the optional web UI"
+    )
     commands.add_parser("down")
     commands.add_parser("health")
+    projects = commands.add_parser("projects").add_subparsers(
+        dest="action", required=True
+    )
+    projects.add_parser("list")
+    create = projects.add_parser("create")
+    create.add_argument("slug")
+    create.add_argument("name")
+    credentials = commands.add_parser("credentials").add_subparsers(
+        dest="action", required=True
+    )
+    credentials.add_parser("list")
+    issue = credentials.add_parser("issue")
+    issue.add_argument("label")
+    for action in ("rotate", "revoke"):
+        credentials.add_parser(action).add_argument("credential_id", type=UUID)
     scenario = commands.add_parser("scenarios").add_subparsers(
         dest="action", required=True
     )
@@ -159,7 +178,22 @@ def scoped_path(args: argparse.Namespace, settings: dict[str, str]) -> str:
     raw_project = args.project or settings.get("LOCALPAY_PROJECT_ID")
     if raw_project is None:
         raise CliError("Provide --project or LOCALPAY_PROJECT_ID.")
-    return f"/localpay/admin/v1/projects/{UUID(str(raw_project))}"
+    return f"{PROJECTS}/{UUID(str(raw_project))}"
+
+
+def credential_command(args: argparse.Namespace, client: Client, root: str) -> int:
+    path = f"{root}/credentials"
+    if args.action == "list":
+        result = client.json(path)
+    elif args.action == "issue":
+        result = client.json(path, "POST", {"label": args.label})
+    elif args.action == "rotate":
+        result = client.json(f"{path}/{args.credential_id}/rotate", "POST")
+    else:
+        client.send(f"{path}/{args.credential_id}", "DELETE")
+        return 0
+    print(json.dumps(result))
+    return 0
 
 
 def test_command(args: argparse.Namespace, client: Client, root: str) -> int:
@@ -207,8 +241,11 @@ def main(argv: list[str] | None = None) -> int:
                 if args.command == "up"
                 else ["down"]
             )
+            command = ["docker", "compose", "--file", str(compose)]
+            if args.command == "down" or args.dashboard:
+                command.extend(["--profile", "dashboard"])
             return subprocess.run(
-                ["docker", "compose", "--file", str(compose), *flags],
+                [*command, *flags],
                 cwd=compose.parent,
                 check=False,
                 timeout=600,
@@ -233,7 +270,18 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
             return 0
+        if args.command == "projects":
+            if args.action == "create":
+                result = client.json(
+                    PROJECTS, "POST", {"slug": args.slug, "name": args.name}
+                )
+            else:
+                result = client.json(PROJECTS)
+            print(json.dumps(result))
+            return 0
         root = scoped_path(args, settings)
+        if args.command == "credentials":
+            return credential_command(args, client, root)
         if args.command == "scenarios":
             if args.action == "list":
                 result = {
