@@ -1,6 +1,6 @@
 # Reliability suites
 
-Create a YAML or JSON suite from the Test Runner or the project administration API. A minimal suite tests whether an order gets paid once during concurrent capture.
+Run a suite file with the CLI or submit a definition to the project administration API. A minimal suite tests whether an order gets paid once during concurrent capture.
 
 ```yaml
 name: capture-reliability
@@ -21,7 +21,7 @@ For assertions about application state, configure a suite `verification_url` and
 
 The runner distinguishes passed, failed, error, and inconclusive outcomes. An application assertion with unavailable evidence is inconclusive. Webhook observation has a bounded window. Keep delays and backoff within that window or inspect the delivery history separately.
 
-In Test Runner, the visual payment suite builder adds cases to the YAML editor. Validate a draft before saving it. Run results show individual expected and observed assertion values. Reports offers downloadable JSON, HTML, and JUnit XML.
+Validate a draft through `POST /localpay/admin/v1/projects/{project_id}/test-suites/validate`. Run results show expected and observed assertion values. Export reports as JSON, HTML, or JUnit XML.
 
 In CI, run a saved or checked-in suite and publish its JUnit report as a job artifact. Supply the administration credential, API URL, and project ID through your CI environment.
 
