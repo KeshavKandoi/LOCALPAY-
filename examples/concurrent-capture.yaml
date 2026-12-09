@@ -1,0 +1,10 @@
+name: capture-reliability
+version: 1
+tests:
+  - name: Concurrent capture
+    scenario: payment.concurrent_capture
+    assertions:
+      - type: scenario_passed
+        expected: true
+      - type: amount_paid
+        expected: 600

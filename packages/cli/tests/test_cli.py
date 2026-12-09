@@ -4,8 +4,10 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
 
-from localpay_cli.cli import Client, CliError, init_env, parser
+from localpay_cli.cli import Client, CliError, init_env, main, parser
 
 
 class CliTests(unittest.TestCase):
@@ -40,3 +42,61 @@ class CliTests(unittest.TestCase):
         ):
             with self.assertRaises(CliError):
                 Client(origin, None)
+
+    def test_project_and_credential_commands_use_operator_routes(self) -> None:
+        project = UUID(int=1)
+        credential = UUID(int=2)
+        projects = "/localpay/admin/v1/projects"
+        credentials = f"{projects}/{project}/credentials"
+        with patch("localpay_cli.cli.Client", autospec=True) as client:
+            client.return_value.json.return_value = {}
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["projects", "list"]), 0)
+                client.return_value.json.assert_called_once_with(projects)
+                client.return_value.json.reset_mock()
+                base = ["--project", str(project), "credentials"]
+                self.assertEqual(main([*base, "list"]), 0)
+                client.return_value.json.assert_called_once_with(credentials)
+                client.return_value.json.reset_mock()
+                self.assertEqual(main([*base, "rotate", str(credential)]), 0)
+                client.return_value.json.assert_called_once_with(
+                    f"{credentials}/{credential}/rotate", "POST"
+                )
+                self.assertEqual(main([*base, "revoke", str(credential)]), 0)
+                client.return_value.send.assert_called_once_with(
+                    f"{credentials}/{credential}", "DELETE"
+                )
+
+    def test_dashboard_profile_is_opt_in_and_included_in_teardown(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            compose = Path(directory) / "compose.yaml"
+            compose.touch()
+            base = ["--compose-file", str(compose)]
+            with patch("localpay_cli.cli.subprocess.run", autospec=True) as run:
+                run.return_value.returncode = 0
+                for args, expected in (
+                    (["up"], ["up", "--build", "--detach", "--wait"]),
+                    (
+                        ["up", "--dashboard"],
+                        [
+                            "--profile",
+                            "dashboard",
+                            "up",
+                            "--build",
+                            "--detach",
+                            "--wait",
+                        ],
+                    ),
+                    (["down"], ["--profile", "dashboard", "down"]),
+                ):
+                    self.assertEqual(main([*base, *args]), 0)
+                    self.assertEqual(
+                        run.call_args.args[0],
+                        [
+                            "docker",
+                            "compose",
+                            "--file",
+                            str(compose.resolve()),
+                            *expected,
+                        ],
+                    )
