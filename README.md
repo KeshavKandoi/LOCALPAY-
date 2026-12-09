@@ -1,14 +1,12 @@
 # LocalPay
 
-Break your payment integration before production does.
+LocalPay is an open-source, self-hosted payment simulator for developers and CI. Point your backend integration at LocalPay to exercise payment failures, duplicate webhooks, gateway outages, and capture or refund races with simulated money.
 
-LocalPay is a self-hosted payment integration simulator. It lets you reproduce failed payments, duplicate webhooks, gateway outages, and capture or refund races under controlled conditions. Use it to check whether an integration preserves financial state and processes events correctly before deploying it.
+LocalPay is independent of Razorpay and implements a documented subset of its API. See the [compatibility matrix](docs/compatibility.md).
 
-LocalPay is an independent project. The gateway API models a documented subset of Razorpay using local test credentials and simulated money.
+## Get started
 
-## Quick start
-
-Use Docker Compose and uv with Python 3.12 or newer. From your checkout:
+From a checkout, with Docker Compose v2, uv, Python 3.12+, curl, and jq installed:
 
 ```sh
 uv tool install ./packages/cli
@@ -17,29 +15,25 @@ localpay up
 localpay health
 ```
 
-Open `http://127.0.0.1:3000` and create a username-and-password account. Create a project in the dashboard and issue a test credential from Settings. Existing installations can assign legacy projects through the account operator command. [Account guide](docs/accounts.md) The API is available at `http://127.0.0.1:8000`.
+The API listens at `http://127.0.0.1:8000` by default. Create a project and test credentials with the CLI, then use HTTP Basic authentication on the gateway API. The terminal walkthrough takes you from an empty database to a captured payment and a JUnit report. [Quick start](docs/quick-start.md)
 
-The [installation guide](docs/installation.md) covers local configuration. The [quick start](docs/quick-start.md) walks through a payment and a reliability run.
+The default stack runs FastAPI, PostgreSQL, Redis, and Celery. Developers who want the optional browser tools can start them with `localpay up --dashboard`. [Installation](docs/installation.md) · [Architecture](docs/architecture.md)
 
-## What you can test
+## Test your integration
 
-- Send authenticated LocalPay requests, inspect responses, and save request templates in the dashboard. [API Workspace guide](docs/api-workspace.md)
-- Create orders, simulate authorization or failure, capture payments, and issue full or partial refunds in integer minor units. [Payment guide](docs/payments.md)
-- Register a local receiver, validate signed webhook bytes, inspect attempts, and replay events. [Webhook guide](docs/webhooks.md)
-- Inject delay, duplicates, reordering, bad signatures, retryable errors, and project-scoped gateway outages. [Chaos guide](docs/chaos.md)
-- Run suites against observable application state and export JSON, HTML, or JUnit results. [Test suites](docs/reliability.md) · [Reports](docs/reporting.md)
-- Inspect real activity in the dashboard or run the same checks from the terminal and CI. [CLI](docs/cli.md) · [CI](docs/ci.md) · [Integration examples](examples/README.md)
+| Task | Guide |
+| --- | --- |
+| Create orders, simulate authorizations or failures, capture payments, and issue refunds | [Payments and refunds](docs/payments.md) |
+| Register receivers, verify signatures, and replay archived events | [Webhooks](docs/webhooks.md) |
+| Inject payment and delivery faults | [Chaos testing](docs/chaos.md) |
+| Assert integration behavior and export JSON, HTML, or JUnit | [Reliability suites](docs/reliability.md) · [Reports](docs/reporting.md) |
+| Automate provisioning and tests | [CLI](docs/cli.md) · [CI](docs/ci.md) |
+| Run example receivers | [FastAPI and Express examples](examples/README.md) |
 
-## Architecture and scope
+## Operate and contribute
 
-FastAPI handles gateway and administration requests. PostgreSQL commits financial state together with webhook events and outbox jobs. Redis and Celery deliver work, with separate workers for delivery and reliability suites. The Next.js dashboard reads recorded state through an authenticated API proxy. [Architecture](docs/architecture.md)
+Run LocalPay inside a trusted development or CI environment with test data. Keep the operator token private. Compose binds the API to loopback and isolates the datastores. [Operations](docs/operations.md) · [Security policy](SECURITY.md)
 
-The current release covers core Razorpay Orders, Payments, Refunds, and webhook signing behavior. Hosted checkout, settlement, recurring payment products, and account-specific Razorpay settings are outside the compatibility scope. [Compatibility matrix](docs/compatibility.md)
+Use `bash scripts/ci.sh` to verify the backend and examples in an isolated stack. [Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)
 
-The API and dashboard bind to loopback by default. Workers deliver webhooks only to explicitly pinned local destinations. Store configuration and secrets in your test environment. [Security policy](SECURITY.md)
-
-## Verification and contribution
-
-Run `bash scripts/ci.sh` to exercise the disposable integration environment. Set `LOCALPAY_EXTENDED_VERIFY=1` to include restart recovery and the local workload measurement. [Development guide](docs/development.md) · [Verification report](docs/verification.md) · [Measured performance](docs/performance.md)
-
-See [Contributing](CONTRIBUTING.md), [Troubleshooting](docs/troubleshooting.md), and the [Changelog](CHANGELOG.md). Original LocalPay code is distributed under the [Apache License 2.0](LICENSE).
+LocalPay is licensed under the [Apache License 2.0](LICENSE).

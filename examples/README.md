@@ -6,7 +6,7 @@ The FastAPI and Express applications have three test surfaces.
 - `POST /webhook` verifies the HMAC over the raw request bytes and deduplicates the Razorpay event ID.
 - `GET /verify?scenario_execution_id=...` returns the count of processed events for that execution to an authenticated reliability runner.
 
-Start LocalPay, create a project and issue a test credential. Set `LOCALPAY_API_URL`, `LOCALPAY_KEY_ID`, `LOCALPAY_KEY_SECRET`, `LOCALPAY_RECEIVER_SECRET`, and `LOCALPAY_VERIFICATION_TOKEN` for each example process. The verification token must match the worker configuration when running application assertions. Configure an allowlisted receiver origin and register the example's `/webhook` path in LocalPay. The Compose worker must be able to reach the configured address.
+Start LocalPay and use the CLI to create a project and issue a test credential. Set `LOCALPAY_API_URL`, `LOCALPAY_KEY_ID`, `LOCALPAY_KEY_SECRET`, `LOCALPAY_RECEIVER_SECRET`, and `LOCALPAY_VERIFICATION_TOKEN` for each example process. The verification token must match the worker configuration when running application assertions. Configure an allowlisted receiver origin and register the example's `/webhook` path in LocalPay. The Compose worker must be able to reach the configured address. [Quick start](../docs/quick-start.md) · [Webhook configuration](../docs/webhooks.md)
 
 ## Python and FastAPI
 
