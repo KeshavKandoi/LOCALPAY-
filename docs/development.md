@@ -1,18 +1,23 @@
 # Development
 
-Install Python 3.13 for the verified development environment, uv, Node.js 22, and Docker Compose. Install dependencies from the repository root.
+Install Python 3.13, uv, Node.js 22 for the Express receiver example, and Docker Compose. From the repository root:
 
 ```sh
 uv sync --locked --project apps/api --python 3.13
 uv sync --locked --project packages/cli --python 3.13
 uv sync --locked --project examples/fastapi-integration --python 3.13
-npm ci --prefix apps/dashboard
 npm ci --prefix examples/node-integration
-npm exec --prefix apps/dashboard -- playwright install chromium
+bash scripts/ci.sh
 ```
 
-Run `bash scripts/ci.sh` for a complete local verification. The API tests use PostgreSQL schemas with isolated migrations and a real Celery worker where needed. The dashboard tests use the running API rather than fixed data.
+The CI script verifies the backend, CLI, and both example integrations in a disposable stack. API integration tests use PostgreSQL schemas with isolated migrations and a Celery worker where needed.
 
-For a quicker check, run `uv run --locked pytest -m 'not integration'` from `apps/api`. Run `ruff check`, `ruff format --check`, and `mypy` from the API project directory. Use `npm run lint` and `npm run typecheck` inside the dashboard directory.
+For a quicker check run `uv run --locked pytest -m 'not integration'` from `apps/api`. Run `ruff check`, `ruff format --check`, and `mypy` in the API project directory. Use Alembic for schema changes and verify migration, schema consistency, and rollback in disposable schemas. Keep dependency locks current.
 
-Use Alembic for database changes and check forward migration, schema consistency, and rollback in disposable test schemas. Keep dependency locks current with the project manifests.
+To verify changes to the optional dashboard, install its dependencies and browser, then enable the browser phase.
+
+```sh
+npm ci --prefix apps/dashboard
+npm exec --prefix apps/dashboard -- playwright install chromium
+LOCALPAY_VERIFY_DASHBOARD=1 bash scripts/ci.sh
+```

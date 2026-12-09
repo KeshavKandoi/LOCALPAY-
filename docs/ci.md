@@ -1,13 +1,13 @@
 # Continuous integration
 
-The [GitHub Actions workflow](../.github/workflows/verify.yml) installs locked dependencies, runs dependency and secret scans, and executes `bash scripts/ci.sh`. It retains suite JSON, HTML, JUnit, and relevant logs as workflow artifacts.
+The [GitHub Actions workflow](../.github/workflows/verify.yml) installs locked dependencies, audits dependencies and Git history, verifies the headless stack, and runs the optional dashboard tests. It retains suite JSON, HTML, JUnit, and verification logs as workflow artifacts.
 
-To run it locally after [installing development dependencies](development.md):
+After [installing development dependencies](development.md), run the headless verification locally:
 
 ```sh
-LOCALPAY_CI_API_PORT=8007 LOCALPAY_CI_DASHBOARD_PORT=3007 bash scripts/ci.sh
+LOCALPAY_CI_API_PORT=8007 bash scripts/ci.sh
 ```
 
-The script chooses a unique Compose project, generates disposable credentials, starts an Express receiver, and configures its pinned local address. It checks duplicate delivery and the receiver's independent processing count. It also exercises every CLI status and removes the test project's volume and networks on exit.
+The script generates disposable credentials and creates a unique Compose project. It provisions a project and credential with the CLI, starts a pinned Express receiver, and checks duplicate webhook delivery against the receiver's processing count. It verifies CLI suite outcomes and removes its test volume and networks on exit.
 
-Use `LOCALPAY_EXTENDED_VERIFY=1` to add restart recovery and load measurement. Retain the resulting benchmark and resilience JSON from the output directory for comparisons across environments.
+Set `LOCALPAY_VERIFY_DASHBOARD=1` to add browser checks. Set `LOCALPAY_CI_DASHBOARD_PORT` if port 3000 is occupied. Set `LOCALPAY_EXTENDED_VERIFY=1` to include restart recovery and load measurement.
